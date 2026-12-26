@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Management</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .sidebar {
+            width: 250px;
+            background-color: #333;
+            padding: 20px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s ease;
+            transform: translateX(-100%);
+            position: fixed;
+            height: 100%;
+            z-index: 1000;
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .sidebar h2 {
+            color: white;
+            margin-bottom: 20px;
+        }
+        .sidebar button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #444;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            text-align: left;
+            padding-left: 20px;
+            transition: background-color 0.3s ease;
+        }
+        .sidebar button:hover {
+            background-color: #555;
+        }
+        .content {
+            flex-grow: 1;
+            padding: 20px;
+            margin-left: 0;
+            transition: margin-left 0.3s ease;
+            width: 100%;
+        }
+        .content.shift {
+            margin-left: 250px;
+        }
+        .card {
+            width: 50%;
+            margin: 0 auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 25px;
+            box-sizing: border-box;
+        }
+        .form-group button {
+            padding: 10px 20px;
+            background-color: #007BFF;
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+            margin-top: 10px;
+            transition: background-color 0.3s ease;
+        }
+        .form-group button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 20px;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #ddd;
+        }
+        .result div {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result div:last-child {
+            border-bottom: none;
+        }
+        .delete-btn {
+            padding: 5px 10px;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .delete-btn:hover {
+            background-color: #d32f2f;
+        }
+        .alert {
+            padding: 15px;
+            background-color: #f44336;
+            color: white;
+            margin-bottom: 15px;
+            display: none;
+            border-radius: 15px;
+        }
+        .success {
+            background-color: #4CAF50;
+        }
+        .error {
+            background-color: #f44336;
+        }
+        .toggle-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 10px 15px;
+            cursor: pointer;
+            z-index: 1001;
+            transition: left 0.3s ease;
+        }
+        .toggle-button.shift {
+            left: 270px;
+        }
+        .cool-button {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            display: inline-block;
+        }
+        .cool-button:hover {
+            background-color: #0056b3;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <button class="toggle-button" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar" id="sidebar">
+        <h2>Book Management</h2>
+        <button onclick="showSection('addBook')">Add Book</button>
+        <button onclick="showSection('searchBook')">Search Book</button>
+    </div>
+    <div class="content" id="content">
+        <div id="addBook" class="card">
+            <h2>Add Book</h2>
+            <div class="alert" id="addBookAlert"></div>
+            <div class="form-group">
+                <label for="author">Author</label>
+                <input type="text" id="author" required>
+            </div>
+            <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" required>
+            </div>
+            <div class="form-group">
+                <label for="genre">Genre</label>
+                <select id="genre" required>
+                    <option value="Science fiction">Science fiction</option>
+                    <option value="Satire">Satire</option>
+                    <option value="Drama">Drama</option>
+                    <option value="Action and Adventure">Action and Adventure</option>
+                    <option value="Romance">Romance</option>
+                    <option value="Mystery">Mystery</option>
+                    <option value="Horror">Horror</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="price">Price</label>
+                <input type="text" id="price" required>
+            </div>
+            <div class="form-group">
+                <button id="addBookBtn">Add Book</button>
+            </div>
+        </div>
+        <div id="searchBook" class="card" style="display: none;">
+            <h2>Search Book</h2>
+            <div class="alert" id="searchBookAlert"></div>
+            <div class="form-group">
+                <label for="searchKeyword">Search by Title, Author, or Genre</label>
+                <input type="text" id="searchKeyword" onkeydown="if(event.key === 'Enter') searchBooks()">
+                <button id="searchBookBtn">Search</button>
+            </div>
+            <button id="toggleFilterSortBtn" class="cool-button">Filter and Sort</button>
+            <div id="filterSortSection" style="display: none;">
+                <div class="form-group">
+                    <label for="minPrice">Minimum Price</label>
+                    <input type="text" id="minPrice" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="maxPrice">Maximum Price</label>
+                    <input type="text" id="maxPrice" value="10000000" required>
+                </div>
+                <div class="form-group">
+                    <label for="sortOrder">Sort Order</label>
+                    <select id="sortOrder">
+                        <option value="asc">Ascending</option>
+                        <option value="desc">Descending</option>
+                    </select>
+                </div>
+                <button id="filterSortBookBtn" class="cool-button">Apply</button>
+            </div>
+            <div class="result" id="result"></div>
+        </div>
+    </div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const content = document.getElementById('content');
+            const button = document.querySelector('.toggle-button');
+            sidebar.classList.toggle('open');
+            content.classList.toggle('shift');
+            button.classList.toggle('shift');
+        }
+
+        function showSection(section) {
+            const addBookSection = document.getElementById('addBook');
+            const searchBookSection = document.getElementById('searchBook');
+            const sidebar = document.getElementById('sidebar');
+
+            addBookSection.style.display = section === 'addBook' ? 'block' : 'none';
+            searchBookSection.style.display = section === 'searchBook' ? 'block' : 'none';
+
+            // Close the sidebar
+            sidebar.classList.remove('open');
+            document.getElementById('content').classList.remove('shift');
+            document.querySelector('.toggle-button').classList.remove('shift');
+        }
+
+        function showAlert(message, type = 'error', section = 'addBook') {
+            const alertDiv = document.getElementById(section === 'addBook' ? 'addBookAlert' : 'searchBookAlert');
+            alertDiv.textContent = message;
+            alertDiv.className = `alert ${type}`;
+            alertDiv.style.display = 'block';
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        document.getElementById('addBookBtn').addEventListener('click', async () => {
+            const author = document.getElementById('author').value;
+            const title = document.getElementById('title').value;
+            const genre = document.getElementById('genre').value;
+            const price = document.getElementById('price').value;
+
+            if (!author || !title || !genre || !price || isNaN(price) || price <= 0) {
+                showAlert('Please provide valid input for all fields and ensure the price is a positive number.', 'error', 'addBook');
+                return;
+            }
+
+            const book = { author, title, genre, price: parseFloat(price) };
+
+            try {
+                const response = await fetch('http://localhost:3000/books/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(book)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showAlert(result.message, 'success', 'addBook');
+                } else {
+                    showAlert(result.message, 'error', 'addBook');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('An error occurred while adding the book.', 'error', 'addBook');
+            }
+        });
+
+        document.getElementById('searchBookBtn').addEventListener('click', searchBooks);
+
+        function searchBooks() {
+            const keyword = document.getElementById('searchKeyword').value;
+            fetchBooks(`http://localhost:3000/books/${keyword}`, 'searchBook');
+        }
+
+        function fetchBooks(url, section = 'searchBook') {
+            fetch(url)
+                .then(response => response.json())
+                .then(books => {
+                    const resultDiv = document.getElementById('result');
+                    resultDiv.innerHTML = '';
+
+                    if (books.length > 0) {
+                        books.forEach(book => {
+                            const bookDiv = document.createElement('div');
+                            bookDiv.innerHTML = `ID: ${book.id}, Author: ${book.author}, Title: ${book.title}, Genre: ${book.genre}, Price: $${book.price} 
+                                <button class="delete-btn" onclick="deleteBook(${book.id})">Delete</button>`;
+                            resultDiv.appendChild(bookDiv);
+                        });
+                    } else {
+                        resultDiv.textContent = 'No books found.';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showAlert('An error occurred while searching for books.', 'error', section);
+                });
+        }
+
+        function deleteBook(bookId) {
+            fetch(`http://localhost:3000/books/${bookId}`, {
+                method: 'DELETE',
+            })
+            .then(response => response.json())
+            .then(result => {
+                showAlert(result.message, 'success', 'searchBook');
+                searchBooks();  // Refresh the book list after deletion
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('An error occurred while deleting the book.', 'error', 'searchBook');
+            });
+        }
+
+        document.getElementById('toggleFilterSortBtn').addEventListener('click', () => {
+            const filterSortSection = document.getElementById('filterSortSection');
+            filterSortSection.style.display = filterSortSection.style.display === 'none' ? 'block' : 'none';
+        });
+
+        document.getElementById('filterSortBookBtn').addEventListener('click', () => {
+            const keyword = document.getElementById('searchKeyword').value;
+            const minPrice = document.getElementById('minPrice').value;
+            const maxPrice = document.getElementById('maxPrice').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            if (isNaN(minPrice) || isNaN(maxPrice) || minPrice < 0 || maxPrice < 0 || maxPrice < minPrice) {
+                showAlert('Please enter valid price ranges.', 'error', 'searchBook');
+                return;
+            }
+
+            let url = `http://localhost:3000/books/filter/params?keyword=${keyword}&minPrice=${minPrice}&sortOrder=${sortOrder}`;
+            if (maxPrice) {
+                url += `&maxPrice=${maxPrice}`;
+            }
+
+            fetchBooks(url, 'searchBook');
+        });
+    </script>
+</body>
+</html>
