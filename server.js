@@ -1,17 +1,23 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const bodyParser = require('body-parser');
 const sqlite3 = require('sqlite3').verbose();
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 // Middleware
-const path = require("path");
 app.use(bodyParser.json());
-app.use(express.static(path.join(__dirname)));
+// Only the public folder is served, so the code and the database stay private
+app.use(express.static(path.join(__dirname, 'public')));
 
-// Database setup
-const db = new sqlite3.Database('./books.sqlite', (err) => {
+// Database setup. The first time, it starts as a copy of the sample books
+const dbFile = process.env.DB_FILE || path.join(__dirname, 'books.sqlite');
+if (!fs.existsSync(dbFile)) {
+    fs.copyFileSync(path.join(__dirname, 'books.sample.sqlite'), dbFile);
+}
+const db = new sqlite3.Database(dbFile, (err) => {
     if (err) {
         console.error('Error opening database:', err);
     } else {
@@ -28,8 +34,10 @@ const db = new sqlite3.Database('./books.sqlite', (err) => {
 
 // Add a new book
 app.post('/books/', (req, res) => {
-    const { author, title, genre, price } = req.body;
-    if (!author || !title || !genre || isNaN(price) || price <= 0) {
+    const { author, title, genre } = req.body;
+    const price = Number(req.body.price);
+    const isText = (value) => typeof value === 'string' && value.trim() !== '';
+    if (!isText(author) || !isText(title) || !isText(genre) || !Number.isFinite(price) || price <= 0) {
         return res.status(400).json({ message: 'Invalid input data' });
     }
 
@@ -100,6 +108,11 @@ app.get('/books/:keyword', (req, res) => {
 // Filter, sort, and search books
 app.get('/books/filter/params', (req, res) => {
     let { keyword, minPrice, maxPrice, sortOrder } = req.query;
+
+    if ([minPrice, maxPrice].some((price) => price && !Number.isFinite(Number(price)))) {
+        return res.status(400).json({ message: 'Invalid price range' });
+    }
+
     let query = `SELECT * FROM books WHERE 1=1`;
     let params = [];
 
@@ -111,18 +124,19 @@ app.get('/books/filter/params', (req, res) => {
 
     if (minPrice) {
         query += ` AND price >= ?`;
-        params.push(minPrice);
+        params.push(Number(minPrice));
     } else {
         query += ` AND price >= 0`;
     }
 
     if (maxPrice) {
         query += ` AND price <= ?`;
-        params.push(maxPrice);
+        params.push(Number(maxPrice));
     }
 
+    // The order is never copied from the request into the SQL
     if (sortOrder) {
-        query += ` ORDER BY price ${sortOrder.toUpperCase()}`;
+        query += String(sortOrder).toLowerCase() === 'desc' ? ' ORDER BY price DESC' : ' ORDER BY price ASC';
     }
 
     db.all(query, params, (err, rows) => {

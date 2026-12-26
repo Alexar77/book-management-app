@@ -291,7 +291,7 @@
             const book = { author, title, genre, price: parseFloat(price) };
 
             try {
-                const response = await fetch('http://localhost:3000/books/', {
+                const response = await fetch('/books/', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -314,12 +314,18 @@
 
         function searchBooks() {
             const keyword = document.getElementById('searchKeyword').value;
-            fetchBooks(`http://localhost:3000/books/${keyword}`, 'searchBook');
+            fetchBooks(`/books/${encodeURIComponent(keyword)}`, 'searchBook');
         }
 
+        let lastSearchUrl = '/books/';
+
         function fetchBooks(url, section = 'searchBook') {
+            lastSearchUrl = url;
             fetch(url)
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) throw new Error(`Search failed (${response.status})`);
+                    return response.json();
+                })
                 .then(books => {
                     const resultDiv = document.getElementById('result');
                     resultDiv.innerHTML = '';
@@ -327,8 +333,14 @@
                     if (books.length > 0) {
                         books.forEach(book => {
                             const bookDiv = document.createElement('div');
-                            bookDiv.innerHTML = `ID: ${book.id}, Author: ${book.author}, Title: ${book.title}, Genre: ${book.genre}, Price: $${book.price} 
-                                <button class="delete-btn" onclick="deleteBook(${book.id})">Delete</button>`;
+                            // textContent shows the text as it is, so a title cannot run code in the page
+                            const text = document.createElement('span');
+                            text.textContent = `ID: ${book.id}, Author: ${book.author}, Title: ${book.title}, Genre: ${book.genre}, Price: $${book.price}`;
+                            const deleteBtn = document.createElement('button');
+                            deleteBtn.className = 'delete-btn';
+                            deleteBtn.textContent = 'Delete';
+                            deleteBtn.addEventListener('click', () => deleteBook(book.id));
+                            bookDiv.append(text, deleteBtn);
                             resultDiv.appendChild(bookDiv);
                         });
                     } else {
@@ -342,13 +354,13 @@
         }
 
         function deleteBook(bookId) {
-            fetch(`http://localhost:3000/books/${bookId}`, {
+            fetch(`/books/${bookId}`, {
                 method: 'DELETE',
             })
-            .then(response => response.json())
-            .then(result => {
-                showAlert(result.message, 'success', 'searchBook');
-                searchBooks();  // Refresh the book list after deletion
+            .then(async response => {
+                const result = await response.json();
+                showAlert(result.message, response.ok ? 'success' : 'error', 'searchBook');
+                fetchBooks(lastSearchUrl);  // Refresh the same search or filter after deletion
             })
             .catch(error => {
                 console.error('Error:', error);
@@ -367,14 +379,14 @@
             const maxPrice = document.getElementById('maxPrice').value;
             const sortOrder = document.getElementById('sortOrder').value;
 
-            if (isNaN(minPrice) || isNaN(maxPrice) || minPrice < 0 || maxPrice < 0 || maxPrice < minPrice) {
+            if (isNaN(minPrice) || isNaN(maxPrice) || Number(minPrice) < 0 || Number(maxPrice) < 0 || (maxPrice !== '' && Number(maxPrice) < Number(minPrice))) {
                 showAlert('Please enter valid price ranges.', 'error', 'searchBook');
                 return;
             }
 
-            let url = `http://localhost:3000/books/filter/params?keyword=${keyword}&minPrice=${minPrice}&sortOrder=${sortOrder}`;
+            let url = `/books/filter/params?keyword=${encodeURIComponent(keyword)}&minPrice=${encodeURIComponent(minPrice)}&sortOrder=${sortOrder}`;
             if (maxPrice) {
-                url += `&maxPrice=${maxPrice}`;
+                url += `&maxPrice=${encodeURIComponent(maxPrice)}`;
             }
 
             fetchBooks(url, 'searchBook');
